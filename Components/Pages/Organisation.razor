@@ -14,14 +14,18 @@
         @foreach (var emp in employees)
         {
             <tr>
-                <td>@emp.Name</td>
+                <td><input type="text" @bind="emp.Name" /></td>
                 <td><input type="number" step="0.01" @bind="emp.Payment" /></td>
+                <td>
+                    <button @onclick="() => RemoveWorker(emp.Id)">Удалить</button>
+                </td>
             </tr>
         }
     }
 </table>
-
 <br />
+<button @onclick="AddWorker">Добавить сотрудника</button>
+
 
 <h1>Список заказов</h1>
 <table border="1">
@@ -85,11 +89,24 @@
         orders.Add(new Order { Id = newId, Title = "", Customer = "" });
     }
 
+    void AddWorker()
+    {
+        int newId = employees.Count > 0 ? employees.Max(o => o.Id) + 1 : 1;
+        employees.Add(new Employee { Id = newId, Name = "", Payment = 0});
+    }
+
     void RemoveOrder(int id)
     {
         var order = orders.FirstOrDefault(o => o.Id == id);
         if (order != null)
             orders.Remove(order);
+    }
+
+    void RemoveWorker(int id)
+    {
+        var worker = employees.FirstOrDefault(o => o.Id == id);
+        if (worker != null)
+            employees.Remove(worker);
     }
 
     string GetTotalPayment()
