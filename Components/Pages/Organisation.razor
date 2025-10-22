@@ -1,0 +1,110 @@
+@page "/organisation"
+@rendermode InteractiveServer
+
+<PageTitle>Организация</PageTitle>
+
+<h1>Сотрудники организации</h1>
+<table border="1">
+    <tr>
+        <th>Имя</th>
+        <th>Оплата за проект (руб.)</th>
+    </tr>
+    @if (employees != null)
+    {
+        @foreach (var emp in employees)
+        {
+            <tr>
+                <td>@emp.Name</td>
+                <td><input type="number" step="0.01" @bind="emp.Payment" /></td>
+            </tr>
+        }
+    }
+</table>
+
+<br />
+
+<h1>Список заказов</h1>
+<table border="1">
+    <tr>
+        <th>№</th>
+        <th>Название</th>
+        <th>Заказчик</th>
+        <th>Исполнитель</th>
+        <th>Действие</th>
+    </tr>
+    @foreach (var order in orders)
+    {
+        <tr>
+            <td>@order.Id</td>
+            <td><input @bind="order.Title" /></td>
+            <td><input @bind="order.Customer" /></td>
+            <td>
+                <select @bind="order.EmployeeId">
+                    <option value="">— выбрать —</option>
+                    @foreach (var emp in employees)
+                    {
+                        <option value="@emp.Id">@emp.Name</option>
+                    }
+                </select>
+            </td>
+            <td>
+                <button @onclick="() => RemoveOrder(order.Id)">Удалить</button>
+            </td>
+        </tr>
+    }
+</table>
+
+<br />
+<button @onclick="AddOrder">Добавить заказ</button>
+
+<h3>Общая сумма выплат сотрудникам: @GetTotalPayment() руб.</h3>
+
+@code {
+    List<Employee> employees = new();
+    List<Order> orders = new();
+
+    protected override void OnInitialized()
+    {
+        employees = new List<Employee>
+        {
+            new Employee { Id = 1, Name = "Иванов И.И.", Payment = 10000 },
+            new Employee { Id = 2, Name = "Петров П.П.", Payment = 12000 },
+            new Employee { Id = 3, Name = "Сидоров С.С.", Payment = 9000 }
+        };
+
+        orders = new List<Order>
+        {
+            new Order { Id = 1, Title = "Разработка сайта", Customer = "ООО Альфа", EmployeeId = 1 },
+            new Order { Id = 2, Title = "Тестирование системы", Customer = "ООО Бета", EmployeeId = 2 }
+        };
+    }
+
+    void AddOrder()
+    {
+        int newId = orders.Count > 0 ? orders.Max(o => o.Id) + 1 : 1;
+        orders.Add(new Order { Id = newId, Title = "", Customer = "" });
+    }
+
+    void RemoveOrder(int id)
+    {
+        var order = orders.FirstOrDefault(o => o.Id == id);
+        if (order != null)
+            orders.Remove(order);
+    }
+
+    string GetTotalPayment()
+    {
+        // выбираем всех сотрудников, назначенных в заказах
+        var assignedIds = orders
+            .Where(o => o.EmployeeId != null)
+            .Select(o => o.EmployeeId!.Value)
+            .Distinct();
+
+        // суммируем выплаты только по назначенным
+        decimal total = employees
+            .Where(e => assignedIds.Contains(e.Id))
+            .Sum(e => e.Payment);
+
+        return total.ToString("0.00");
+    }
+}
